@@ -1,0 +1,60 @@
+## `.gitignore`
+
+```gitignore
+# Виртуальное окружение
+.venv/
+venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# Тесты и отчёты (если будут)
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+.tox/
+.nox/
+
+# Локальные конфиги и секреты
+.env
+secrets.json
+config/local.json
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Артефакты сборки и временные файлы
+*.log
+tmp/
+temp/
