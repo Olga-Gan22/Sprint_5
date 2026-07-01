@@ -1,118 +1,131 @@
-# Sprint_5/locators.py
 from selenium.webdriver.common.by import By
 
-LOCATORS = {
-  
-    # --- ГЛАВНАЯ СТРАНИЦА ---
-    "btn_login_main": (
-        By.XPATH,
-        "//button[contains(text(), 'Войти в аккаунт')] | //a[contains(text(), 'Войти в аккаунт')]"
-    ),
-    "btn_order_main": (
-        By.XPATH,
-        "//button[contains(text(), 'Оформить заказ')] | //a[contains(text(), 'Оформить заказ')]"
-    ),
+# --- ГЛАВНАЯ СТРАНИЦА ---
+BTN_LOGIN_MAIN = (
+    By.XPATH,
+    "//button[contains(text(), 'Войти в аккаунт')] | //a[contains(text(), 'Войти в аккаунт')]"
+)
 
-    # --- СТРАНИЦА ВХОДА (/login) ---
-    # Учитываем name="name" для email и name="Пароль" для пароля из твоего HTML
-    "input_email": (
-        By.CSS_SELECTOR,
-        "input[name='name'], input[type='text'][placeholder*='email'], input[placeholder*='Email']"
-    ),
-    "input_password": (
-        By.CSS_SELECTOR,
-        "input[name='Пароль'], input[type='password'], input[placeholder*='пароль']"
-    ),
-    "btn_submit_login": (
-        By.XPATH,
-        "//button[contains(text(), 'Войти')]"
-    ),
+BTN_ORDER_MAIN = (
+    By.XPATH,
+    "//button[contains(text(), 'Оформить заказ')] | //a[contains(text(), 'Оформить заказ')]"
+)
 
- # Ссылка «Зарегистрироваться» под формой входа
-    "link_register_from_login": (
-        By.XPATH,
-        "//a[contains(@href, '/register') and contains(text(), 'Зарегистрироваться')]"
-    ),
+# --- СТРАНИЦА ВХОДА (/login) ---
+INPUT_EMAIL = (
+    By.CSS_SELECTOR,
+    "input[name='name'], input[type='text'][placeholder*='email'], input[placeholder*='Email']"
+)
+
+INPUT_PASSWORD = (
+    By.CSS_SELECTOR,
+    "input[name='Пароль'], input[type='password'], input[placeholder*='пароль']"
+)
+
+BTN_SUBMIT_LOGIN = (
+    By.XPATH,
+    "//button[contains(text(), 'Войти')]"
+)
+
+LINK_REGISTER_FROM_LOGIN = (
+    By.XPATH,
+    "//a[contains(@href, '/register') and contains(text(), 'Зарегистрироваться')]"
+)
+
+LINK_FORGOT_PASSWORD_FROM_LOGIN = (
+    By.XPATH,
+    "//a[contains(@href, '/forgot-password') and contains(text(), 'Восстановить пароль')]"
+)
+
 # --- СТРАНИЦА РЕГИСТРАЦИИ (/register) ---
-    "input_reg_name": (
-        By.XPATH,
-        "//label[contains(text(), 'Имя')]/following::input[1]"
-    ),
-    "input_reg_email": (
-        By.XPATH,
-        "//label[contains(text(), 'Email')]/following::input[1]"
-    ),
-    "input_reg_password": (
-        By.CSS_SELECTOR,
-        "input[name='Пароль']"
-    ),
+INPUT_REG_NAME = (
+    By.XPATH,
+    "//label[contains(text(), 'Имя')]/following::input[1]"
+)
 
-    # Основной локатор ошибки
-    "error_password_invalid": (
-        By.CSS_SELECTOR,
-        "p.input__error"
-    ),
-    # Запасной локатор по тексту
-    "error_password_invalid_text": (
-        By.XPATH,
-        "//p[contains(text(), 'Некорректный пароль')]"
-    ),
+INPUT_REG_EMAIL = (
+    By.XPATH,
+    "//label[contains(text(), 'Email')]/following::input[1]"
+)
 
-    "btn_register_submit": (
-        By.XPATH,
-        "//button[contains(text(), 'Зарегистрироваться')]"
-    ),
-    #для кнопки Войти в форме регистрации
-    "link_login_from_register": (
-        By.XPATH,
-        "//a[contains(@href, '/login') and contains(text(), 'Войти')]"
-    ),
+INPUT_REG_PASSWORD = (
+    By.CSS_SELECTOR,
+    "input[name='Пароль']"
+)
 
-    # Кнопка «Восстановить пароль» на странице входа
-    "link_forgot_password_from_login": (
-        By.XPATH,
-        "//a[contains(@href, '/forgot-password') and contains(text(), 'Восстановить пароль')]"
-    ),
+ERROR_PASSWORD_INVALID = (
+    By.CSS_SELECTOR,
+    "p.input__error"
+)
 
-    # --- ЛИЧНЫЙ КАБИНЕТ (шапка) ---
-    #Пользователь авторизован
-    "link_header_account": (
-        By.XPATH,
-        "//a[.//p[contains(text(), 'Личный Кабинет')]]"
-    ),
+ERROR_PASSWORD_INVALID_TEXT = (
+    By.XPATH,
+    "//p[contains(text(), 'Некорректный пароль')]"
+)
 
-    # --- ПРОФИЛЬ (/account/profile) ---
-    "btn_logout": (
-        By.XPATH,
-        "//button[contains(@class, 'Account_button__') and contains(text(), 'Выход')]"
-    ),
+BTN_REGISTER_SUBMIT = (
+    By.XPATH,
+    "//button[contains(text(), 'Зарегистрироваться')]"
+)
 
-   # Это исключает попадание на кнопку «Конструктор»
-    "link_header_personal_cabinet_not_logged_in": (
-        By.XPATH,
-        "//a[contains(., 'Личный Кабинет')]"
-    ),
+LINK_LOGIN_FROM_REGISTER = (
+    By.XPATH,
+    "//a[contains(@href, '/login') and contains(text(), 'Войти')]"
+)
 
-    # --- ВОССТАНОВИТЬ ПАРОЛЬ ---
-    "link_login_from_forgot_password": (
-        By.XPATH,
-        "//a[contains(@href, '/login') and contains(text(), 'Войти')]"
-    ),
+# --- ЛИЧНЫЙ КАБИНЕТ (шапка) ---
+LINK_HEADER_ACCOUNT = (
+    By.XPATH,
+    "//a[.//p[contains(text(), 'Личный Кабинет')]]"
+)
 
-     # Кнопка «Конструктор» из твоего HTML
-    "link_constructor": (
-        By.CSS_SELECTOR, 
-        ".AppHeader_header__link__3D_hX"
-    ),
-    
-    # Логотип (ссылка внутри div логотипа)
-    "link_logo": (
-        By.CSS_SELECTOR, 
-        ".AppHeader_header__logo__2D0X2 a"
-    ),
+LINK_HEADER_PERSONAL_CABINET_NOT_LOGGED_IN = (
+    By.XPATH,
+    "//a[contains(., 'Личный Кабинет')]"
+)
 
-    # Вкладки конструктора (по тексту)
-    "tab_buns": ("xpath", "//div[contains(@class, 'tab_tab__1SPyG')]//span[normalize-space()='Булки']/parent::div"),
-    "tab_sauces": ("xpath", "//div[contains(@class, 'tab_tab__1SPyG')]//span[normalize-space()='Соусы']/parent::div"),
-    "tab_fillings": ("xpath", "//div[contains(@class, 'tab_tab__1SPyG')]//span[normalize-space()='Начинки']/parent::div")
-}
+# --- ПРОФИЛЬ (/account/profile) ---
+BTN_LOGOUT = (
+    By.XPATH,
+    "//button[contains(@class, 'Account_button__') and contains(text(), 'Выход')]"
+)
+
+# --- ВОССТАНОВЛЕНИЕ ПАРОЛЯ ---
+LINK_LOGIN_FROM_FORGOT_PASSWORD = (
+    By.XPATH,
+    "//a[contains(@href, '/login') and contains(text(), 'Войти')]"
+)
+
+# --- КОНСТРУКТОР И ШАПКА ---
+LINK_CONSTRUCTOR = (
+    By.CSS_SELECTOR, 
+    ".AppHeader_header__link__3D_hX"
+)
+
+LINK_LOGO = (
+    By.CSS_SELECTOR, 
+    ".AppHeader_header__logo__2D0X2 a"
+)
+
+TAB_BUNS = (
+    By.XPATH,
+    "//div[contains(@class, 'tab_tab__1SPyG')]//span[normalize-space()='Булки']/parent::div"
+)
+
+TAB_SAUCES = (
+    By.XPATH,
+    "//div[contains(@class, 'tab_tab__1SPyG')]//span[normalize-space()='Соусы']/parent::div"
+)
+
+TAB_FILLINGS = (
+    By.XPATH,
+    "//div[contains(@class, 'tab_tab__1SPyG')]//span[normalize-space()='Начинки']/parent::div"
+)
+
+# --- ВСПОМОГАТЕЛЬНЫЕ (для стабильности тестов) ---
+MODAL_OVERLAY = (
+    By.CSS_SELECTOR,
+    "div.Modal_modal_overlay__x2ZCr"
+)
+
+ACTIVE_CLASS = "tab_tab_type_current__2BEPc"
