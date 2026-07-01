@@ -1,108 +1,83 @@
-import pytest
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service as ChromeService
-from selenium.webdriver.firefox.service import Service as FirefoxService
-from selenium.webdriver.chrome.options import Options as ChromeOptions
-from selenium.webdriver.firefox.options import Options as FirefoxOptions
-from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-from webdriver_manager.chrome import ChromeDriverManager
-from webdriver_manager.firefox import GeckoDriverManager
+from locators import (
+    TAB_BUNS,
+    TAB_SAUCES,
+    TAB_FILLINGS,
+    ACTIVE_CLASS,         
+)
 
-BASE_URL = "https://stellarburgers.education-services.ru"
-ACTIVE_CLASS = "tab_tab_type_current__2BEPc"
-TAB_SELECTOR = ".tab_tab__1SPyG"
+from data import BASE_URL
 
 
-def _run_burger_tabs_logic(driver):
-    """
-    Рабочая логика теста (без изменений).
-    Принимает уже созданный driver, выполняет шаги и ничего не закрывает.
-    """
-    wait = WebDriverWait(driver, 15)
-    driver.get(BASE_URL)
+class TestBurgerTabsNavigation:
 
-    # Защита от модалки
-    overlay_locator = (By.CSS_SELECTOR, ".Modal_modal_overlay__x2ZCr")
-    try:
-        wait.until(EC.invisibility_of_element_located(overlay_locator))
-    except Exception:
-        pytest.fail("Модальное окно блокирует интерфейс")
+    @staticmethod
+    def _wait_for_tab_state(driver, wait, locator, expected_active: bool, tab_name: str):
+        tab = wait.until(EC.element_to_be_clickable(locator))
 
-    def get_tab_by_text(text):
-        xpath = f"//div[contains(@class, 'tab_tab__1SPyG')]//span[normalize-space()='{text}']/parent::div"
-        return wait.until(EC.element_to_be_clickable((By.XPATH, xpath)))
-
-    def wait_for_tab_state(target_text, should_be_active=True):
-        target_tab = get_tab_by_text(target_text)
         def condition(d):
-            classes = target_tab.get_attribute("class") or ""
-            return (ACTIVE_CLASS in classes) == should_be_active
+            classes = tab.get_attribute("class") or ""
+            is_active = ACTIVE_CLASS in classes
+            return is_active == expected_active
+
         wait.until(condition)
-        return target_tab
 
-    # Шаги проверки
-    wait_for_tab_state("Булки", True)
-    wait_for_tab_state("Соусы", False)
-    wait_for_tab_state("Начинки", False)
-    print("✅ Состояние по умолчанию проверено.")
+        # Если wait.until выбросил TimeoutException — тест упадёт сам по себе.
+        # Но если вдруг логика дальше требует явного контроля, можно оставить assert:
+        final_classes = tab.get_attribute("class") or ""
+        final_is_active = ACTIVE_CLASS in final_classes
+        assert final_is_active == expected_active, (
+            f"Неверное состояние вкладки '{tab_name}': "
+            f"ожидалось active={expected_active}, но active={final_is_active}. "
+            f"Классы элемента: '{final_classes}'. "
+            f"Возможно, клик не сработал или интерфейс завис."
+        )
 
-    sauce_tab = get_tab_by_text("Соусы")
-    sauce_tab.click()
-    wait_for_tab_state("Соусы", True)
-    wait_for_tab_state("Булки", False)
-    wait_for_tab_state("Начинки", False)
-    print("✅ Переход на «Соусы» проверен.")
+    @staticmethod
+    def _run_burger_tabs_logic(driver, wait):
+        driver.get(BASE_URL)
 
-    filling_tab = get_tab_by_text("Начинки")
-    filling_tab.click()
-    wait_for_tab_state("Начинки", True)
-    wait_for_tab_state("Булки", False)
-    wait_for_tab_state("Соусы", False)
-    print("✅ Переход на «Начинки» проверен.")
+        # --- ШАГ 1: Начальное состояние (по умолчанию активны «Булки») ---
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_BUNS, True, "Булки")
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_SAUCES, False, "Соусы")
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_FILLINGS, False, "Начинки")
 
-    bun_tab = get_tab_by_text("Булки")
-    bun_tab.click()
-    wait_for_tab_state("Булки", True)
-    wait_for_tab_state("Соусы", False)
-    wait_for_tab_state("Начинки", False)
-    print("✅ Возврат на «Булки» проверен.")
+        # --- ШАГ 2: Переход на «Соусы» ---
+        sauce_tab = wait.until(EC.element_to_be_clickable(TAB_SAUCES))
+        sauce_tab.click()
 
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_SAUCES, True, "Соусы")
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_BUNS, False, "Булки")
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_FILLINGS, False, "Начинки")
 
-# --- ТЕСТ ДЛЯ CHROME ---
-def test_burger_tabs_navigation_chrome():
-    driver = None
-    try:
-        options = ChromeOptions()
-        # Если нужно максимизировать окно — оставляем. Если нет — можно убрать эту строку.
-        options.add_argument("--start-maximized")
-        service = ChromeService(ChromeDriverManager().install())
-        driver = webdriver.Chrome(service=service, options=options)
+        # --- ШАГ 3: Переход на «Начинки» ---
+        filling_tab = wait.until(EC.element_to_be_clickable(TAB_FILLINGS))
+        filling_tab.click()
 
-        _run_burger_tabs_logic(driver)
-        print("✅ Chrome OK")
-    except Exception as e:
-        pytest.fail(f"Chrome упал: {str(e)}")
-    finally:
-        if driver:
-            driver.quit()
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_FILLINGS, True, "Начинки")
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_BUNS, False, "Булки")
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_SAUCES, False, "Соусы")
 
+        # --- ШАГ 4: Возврат на «Булки» ---
+        bun_tab = wait.until(EC.element_to_be_clickable(TAB_BUNS))
+        bun_tab.click()
 
-# --- ТЕСТ ДЛЯ FIREFOX ---
-def test_burger_tabs_navigation_firefox():
-    driver = None
-    try:
-        options = FirefoxOptions()
-        # Никаких лишних аргументов. Если Firefox откроется узким — это не сломает логику с табами.
-        service = FirefoxService(GeckoDriverManager().install())
-        driver = webdriver.Firefox(service=service, options=options)
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_BUNS, True, "Булки")
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_SAUCES, False, "Соусы")
+        TestBurgerTabsNavigation._wait_for_tab_state(driver, wait, TAB_FILLINGS, False, "Начинки")
 
-        _run_burger_tabs_logic(driver)
-        print("✅ Firefox OK")
-    except Exception as e:
-        pytest.fail(f"Firefox упал: {str(e)}")
-    finally:
-        if driver:
-            driver.quit()
+        assert BASE_URL in driver.current_url, (
+            f"Ожидался URL, содержащий {BASE_URL}, но текущий URL: {driver.current_url}"
+        )
+
+    def test_burger_tabs_chrome(self, chrome_driver):
+        driver = chrome_driver
+        wait = WebDriverWait(driver, 15)
+        self._run_burger_tabs_logic(driver, wait)
+
+    def test_burger_tabs_firefox(self, firefox_driver):
+        driver = firefox_driver
+        wait = WebDriverWait(driver, 15)
+        self._run_burger_tabs_logic(driver, wait)

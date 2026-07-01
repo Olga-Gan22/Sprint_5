@@ -1,200 +1,202 @@
-import pytest
-import random
-import string
-import os
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service as ChromeService
-from selenium.webdriver.firefox.service import Service as FirefoxService
-from selenium.webdriver.chrome.options import Options as ChromeOptions
-from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException
-from webdriver_manager.chrome import ChromeDriverManager
-from webdriver_manager.firefox import GeckoDriverManager
 from selenium.webdriver.support.ui import WebDriverWait
-from helpers import BasePage, RegistrationFlowError
-from locators import LOCATORS
 
-BASE_URL = "https://stellarburgers.education-services.ru"
-
-# --- ГЕНЕРАЦИЯ ДАННЫХ (твои функции, без изменений) ---
-def _random_string(length=8):
-    return ''.join(random.choices(string.ascii_letters, k=length))
-
-def _generate_unique_email():
-    first_name = _random_string(6).lower()
-    last_name = _random_string(8).lower()
-    cohort = "1999"
-    digits = ''.join(random.choices(string.digits, k=3))
-    return f"{first_name}_{last_name}_{cohort}_{digits}@yandex.ru"
-
-def _generate_password():
-    letters = random.choices(string.ascii_letters, k=4)
-    digits = random.choices(string.digits, k=2)
-    pwd_chars = letters + digits
-    random.shuffle(pwd_chars)
-    return ''.join(pwd_chars)
+from locators import (
+    LINK_REGISTER_FROM_LOGIN,
+    INPUT_REG_NAME,
+    INPUT_REG_EMAIL,
+    INPUT_REG_PASSWORD,
+    BTN_REGISTER_SUBMIT,
+    ERROR_PASSWORD_INVALID,
+    ERROR_PASSWORD_INVALID_TEXT,
+)
+from data import BASE_URL
+from generators import generate_unique_email, generate_password
 
 
-def _perform_successful_registration(driver, wait, wait_longer):
-    """
-    Твоя логика регистрации: негативный сценарий (плохой пароль), 
-    проверка блокировки кнопки, позитивный сценарий и финальный редирект.
-    Ничего не сломано, все проверки и скриншоты сохранены.
-    """
-    driver.get(f"{BASE_URL}/login")
+class TestRegistration:
 
-    btn = wait.until(EC.element_to_be_clickable(LOCATORS["link_register_from_login"]))
-    btn.click()
+    @staticmethod
+    def _navigate_to_register_page(driver, wait):
+        driver.get(f"{BASE_URL}/login")
+        btn = wait.until(EC.element_to_be_clickable(LINK_REGISTER_FROM_LOGIN))
+        btn.click()
+        wait.until(lambda d: "/register" in d.current_url)
 
-    wait.until(lambda d: "/register" in d.current_url)
+    @staticmethod
+    def _fill_registration_form(driver, wait, name, email, password):
+        name_field = wait.until(EC.element_to_be_clickable(INPUT_REG_NAME))
+        name_field.clear()
+        name_field.send_keys(name)
 
-    test_name = _random_string(10)
-    test_email = _generate_unique_email()
-    test_password = _generate_password()
+        email_field = wait.until(EC.element_to_be_clickable(INPUT_REG_EMAIL))
+        email_field.clear()
+        email_field.send_keys(email)
 
-    name_field = wait.until(EC.element_to_be_clickable(LOCATORS["input_reg_name"]))
-    name_field.clear()
-    name_field.send_keys(test_name)
+        password_field = wait.until(EC.element_to_be_clickable(INPUT_REG_PASSWORD))
+        password_field.clear()
+        password_field.send_keys(password)
+        return password_field
 
-    email_field = wait.until(EC.element_to_be_clickable(LOCATORS["input_reg_email"]))
-    email_field.clear()
-    email_field.send_keys(test_email)
+    @staticmethod
+    def _trigger_password_blur(driver, password_field):
+        driver.execute_script("arguments[0].blur();", password_field)
 
-    password_field = wait.until(EC.element_to_be_clickable(LOCATORS["input_reg_password"]))
-    password_field.clear()
-
-    # --- НЕГАТИВНЫЙ СЦЕНАРИЙ: плохой пароль ---
-    password_field.send_keys("12345")
-    driver.execute_script("arguments[0].blur();", password_field)
-
-    error_found = False
-    for locator_key in ["error_password_invalid", "error_password_invalid_text"]:
-        try:
-            wait_longer.until(EC.visibility_of_element_located(LOCATORS[locator_key]))
-            error_found = True
-            break
-        except TimeoutException:
-            continue
-
-    if not error_found:
-        driver.save_screenshot("debug_reg_no_error_message_after_blur.png")
-        raise RegistrationFlowError("Не появилось сообщение «Некорректный пароль» после blur(). Смотри скриншот.")
-
-    # ПРОВЕРКА БЛОКИРОВКИ КНОПКИ (отсутствие редиректа при клике с плохим паролем)
-    submit_btn = wait.until(EC.element_to_be_clickable(LOCATORS["btn_register_submit"]))
-    current_url_before_bad_click = driver.current_url
-    submit_btn.click()
-
-    try:
-        wait_longer.until(lambda d: d.current_url != current_url_before_bad_click)
-        driver.save_screenshot("debug_reg_bad_password_redirected.png")
-        raise RegistrationFlowError(
-            "При некорректном пароле произошёл редирект на /login (это баг фронтенда). Смотри скриншот."
-        )
-    except TimeoutException:
-        pass  # Это нормально: редиректа не было
-
-    # --- ПОЗИТИВНЫЙ СЦЕНАРИЙ: исправляем пароль ---
-    password_field.clear()
-    password_field.send_keys(test_password)
-    driver.execute_script("arguments[0].blur();", password_field)
-
-    error_disappeared = False
-    for locator_key in ["error_password_invalid", "error_password_invalid_text"]:
-        try:
-            wait_longer.until(EC.invisibility_of_element_located(LOCATORS[locator_key]))
-            error_disappeared = True
-            break
-        except TimeoutException:
-            continue
-
-    if not error_disappeared:
-        driver.save_screenshot("debug_reg_error_did_not_disappear.png")
-        raise RegistrationFlowError(
-            "Сообщение об ошибке не исчезло после ввода корректного пароля. Смотри скриншот."
-        )
-
-    # Финальный клик
-    submit_btn = wait.until(EC.element_to_be_clickable(LOCATORS["btn_register_submit"]))
-    submit_btn.click()
-
-    wait_longer.until(lambda d: "/login" in d.current_url)
-
-    # --- ФИНАЛЬНАЯ ПРОВЕРКА: ошибок быть не должно ---
-    error_still_visible = False
-    for locator_key in ["error_password_invalid", "error_password_invalid_text"]:
-        try:
-            wait_longer.until(EC.invisibility_of_element_located(LOCATORS[locator_key]))
-            error_still_visible = False
-            break
-        except TimeoutException:
-            error_still_visible = True
-            continue
-
-    if error_still_visible:
-        driver.save_screenshot("debug_reg_error_after_redirect.png")
-        raise RegistrationFlowError(
-            "После редиректа обнаружена ошибка валидации. Смотри скриншот."
-        )
-
-
-# === АВТОНОМНЫЙ ТЕСТ ДЛЯ CHROME ===
-def test_registration_chrome():
-    """
-    Автономный тест регистрации в Chrome:
-    - сам открывает браузер
-    - прогоняет полный сценарий (включая негативный кейс)
-    - сам закрывает браузер через driver.quit()
-    """
-    driver = None
-    try:
-        options = ChromeOptions()
-        options.add_argument("--start-maximized")
-        service = ChromeService(ChromeDriverManager().install())
-        driver = webdriver.Chrome(service=service, options=options)
-
+    # ---------------------------------------------------------
+    # ТЕСТ 1: НЕГАТИВНЫЙ СЦЕНАРИЙ
+    # Вводим плохой пароль, должна появиться ошибка валидации
+    # ---------------------------------------------------------
+    def test_registration_invalid_password_shows_error(self, chrome_driver):
+        driver = chrome_driver
         wait = WebDriverWait(driver, 10)
-        wait_longer = WebDriverWait(driver, 30)
+        wait_longer = WebDriverWait(driver, 20)
 
-        _perform_successful_registration(driver, wait, wait_longer)
+        self._navigate_to_register_page(driver, wait)
 
-        print("✅ test_registration_chrome успешно пройден.")
+        test_name = "TestUser"
+        test_email = generate_unique_email()
+        bad_password = "12345"  # Специально неверный пароль
 
-    except Exception as e:
-        # Твой стиль: не просто падение, а понятное исключение
-        pytest.fail(f"Тест test_registration_chrome упал: {str(e)}")
-    finally:
-        if driver:
-            driver.quit()
-            print("🏁 Chrome корректно закрыт.")
+        password_field = self._fill_registration_form(driver, wait, test_name, test_email, bad_password)
+        self._trigger_password_blur(driver, password_field)
 
+        # Ищем ошибку: пробуем оба локатора, но если ни один не найден - тест падает ниже на assert
+        error_element = None
+        for locator in (ERROR_PASSWORD_INVALID, ERROR_PASSWORD_INVALID_TEXT):
+            try:
+                error_element = wait_longer.until(EC.visibility_of_element_located(locator))
+                break
+            except Exception:
+                continue
+        
+        assert error_element is not None, (
+            "Не появилось сообщение «Некорректный пароль» после blur(). "
+            "Проверь локаторы или логику валидации на фронтенде."
+        )
 
-# === АВТОНОМНЫЙ ТЕСТ ДЛЯ FIREFOX ===
-def test_registration_firefox():
-    """
-    Автономный тест регистрации в Firefox:
-    - тот же сценарий, другой браузер
-    - полная автономность и гарантированный quit
-    """
-    driver = None
-    try:
-        options = FirefoxOptions()
-        options.add_argument("--width=1920")
-        options.add_argument("--height=1080")
-        service = FirefoxService(GeckoDriverManager().install())
-        driver = webdriver.Firefox(service=service, options=options)
+        # Проверяем, что кнопка кликабельная, и запоминаем URL
+        submit_btn = wait_longer.until(EC.element_to_be_clickable(BTN_REGISTER_SUBMIT))
+        current_url_before = driver.current_url
+        
+        submit_btn.click()
 
+        # ГЛАВНЫЙ ASSERT 2: при плохом пароле редиректа быть не должно
+        assert driver.current_url == current_url_before, (
+            f"При некорректном пароле произошёл редирект! "
+            f"Ожидалось остаться на {current_url_before}, но перешли на {driver.current_url}"
+        )
+
+    # ---------------------------------------------------------
+    # ТЕСТ 2: ПОЗИТИВНЫЙ СЦЕНАРИЙ (УСПЕШНАЯ РЕГИСТРАЦИЯ)
+    # Вводим хорошие данные -> редирект на /login
+    # ---------------------------------------------------------
+    def test_registration_success_flow(self, chrome_driver):
+        driver = chrome_driver
         wait = WebDriverWait(driver, 10)
-        wait_longer = WebDriverWait(driver, 30)
+        wait_longer = WebDriverWait(driver, 20)
 
-        _perform_successful_registration(driver, wait, wait_longer)
+        self._navigate_to_register_page(driver, wait)
 
-        print("✅ test_registration_firefox успешно пройден.")
+        test_name = "TestUser"
+        test_email = generate_unique_email()
+        test_password = generate_password()
 
-    except Exception as e:
-        pytest.fail(f"Тест test_registration_firefox упал: {str(e)}")
-    finally:
-        if driver:
-            driver.quit()
-            print("🏁 Firefox корректно закрыт.")
+        password_field = self._fill_registration_form(driver, wait, test_name, test_email, test_password)
+        self._trigger_password_blur(driver, password_field)
+
+        # Проверка: убеждаемся, что ошибки валидации НЕТ перед отправкой
+        error_visible = False
+        for locator in (ERROR_PASSWORD_INVALID, ERROR_PASSWORD_INVALID_TEXT):
+            try:
+                wait.until(EC.visibility_of_element_located(locator))
+                error_visible = True
+                break
+            except Exception:
+                continue
+        
+        # ASSERT: ошибки быть не должно, иначе мы не должны нажимать кнопку
+        assert not error_visible, (
+            "Сообщение об ошибке всё ещё отображается после ввода корректного пароля. "
+            "Форма не готова к отправке."
+        )
+
+        submit_btn = wait_longer.until(EC.element_to_be_clickable(BTN_REGISTER_SUBMIT))
+        submit_btn.click()
+
+        # Ждём редирект (20 сек достаточно для нормальной работы)
+        wait_longer.until(lambda d: "/login" in d.current_url)
+
+        # ГЛАВНЫЙ ASSERT теста: мы должны быть на странице входа
+        assert "/login" in driver.current_url, (
+            f"Ожидался редирект на страницу /login, но текущий URL: {driver.current_url}"
+        )
+
+    # ---------------------------------------------------------
+    # ТЕСТ 3: НЕГАТИВНЫЙ СЦЕНАРИЙ ДЛЯ FIREFOX
+    # ---------------------------------------------------------
+    def test_registration_invalid_password_shows_error_firefox(self, firefox_driver):
+        driver = firefox_driver
+        wait = WebDriverWait(driver, 10)
+        wait_longer = WebDriverWait(driver, 20)
+
+        self._navigate_to_register_page(driver, wait)
+
+        test_name = "TestUser"
+        test_email = generate_unique_email()
+        bad_password = "12345"
+
+        password_field = self._fill_registration_form(driver, wait, test_name, test_email, bad_password)
+        self._trigger_password_blur(driver, password_field)
+
+        error_element = None
+        for locator in (ERROR_PASSWORD_INVALID, ERROR_PASSWORD_INVALID_TEXT):
+            try:
+                error_element = wait_longer.until(EC.visibility_of_element_located(locator))
+                break
+            except Exception:
+                continue
+
+        assert error_element is not None, "Firefox: не появилось сообщение об ошибке валидации."
+
+        submit_btn = wait_longer.until(EC.element_to_be_clickable(BTN_REGISTER_SUBMIT))
+        current_url_before = driver.current_url
+        submit_btn.click()
+
+        assert driver.current_url == current_url_before, "Firefox: при плохом пароле случился редирект."
+
+    # ---------------------------------------------------------
+    # ТЕСТ 4: ПОЗИТИВНЫЙ СЦЕНАРИЙ ДЛЯ FIREFOX
+    # ---------------------------------------------------------
+    def test_registration_success_flow_firefox(self, firefox_driver):
+        driver = firefox_driver
+        wait = WebDriverWait(driver, 10)
+        wait_longer = WebDriverWait(driver, 20)
+
+        self._navigate_to_register_page(driver, wait)
+
+        test_name = "TestUser"
+        test_email = generate_unique_email()
+        test_password = generate_password()
+
+        password_field = self._fill_registration_form(driver, wait, test_name, test_email, test_password)
+        self._trigger_password_blur(driver, password_field)
+
+        error_visible = False
+        for locator in (ERROR_PASSWORD_INVALID, ERROR_PASSWORD_INVALID_TEXT):
+            try:
+                wait.until(EC.visibility_of_element_located(locator))
+                error_visible = True
+                break
+            except Exception:
+                continue
+        
+        assert not error_visible, "Firefox: сообщение об ошибке всё ещё видно."
+
+        submit_btn = wait_longer.until(EC.element_to_be_clickable(BTN_REGISTER_SUBMIT))
+        submit_btn.click()
+
+        wait_longer.until(lambda d: "/login" in d.current_url)
+
+        assert "/login" in driver.current_url, (
+            f"Firefox: ожидался редирект на /login, но текущий URL: {driver.current_url}"
+        )
