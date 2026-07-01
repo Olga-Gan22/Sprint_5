@@ -1,13 +1,10 @@
-## `.gitignore`
-
-```gitignore
-# Виртуальное окружение
-.venv/
+# --- Папки с виртуальным окружением ---
 venv/
+.venv/
 env/
 ENV/
 
-# Python
+# --- Кэш и временные файлы Python ---
 __pycache__/
 *.py[cod]
 *$py.class
@@ -29,32 +26,36 @@ wheels/
 .installed.cfg
 *.egg
 
-# IDE
-.idea/
-*.iml
-.vscode/
-*.swp
-*.swo
-*~
-
-# Тесты и отчёты (если будут)
+# --- Кэш pytest и отчёты ---
 .pytest_cache/
 htmlcov/
 .coverage
 coverage.xml
-.tox/
-.nox/
+.hypothesis/
+.mypy_cache/
 
-# Локальные конфиги и секреты
-.env
-secrets.json
-config/local.json
+# --- Браузеры и драйверы (не храним в git) ---
+# Драйверы ставятся через webdriver-manager при запуске
+chromedriver*
+geckodriver*
+msedgedriver*
 
-# ОС
+# --- Логи и артефакты тестов ---
+logs/
+*.log
+test_results/
+reports/
+
+# --- IDE и редакторы ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
 
-# Артефакты сборки и временные файлы
-*.log
-tmp/
-temp/
+# --- Личные конфиги (если есть) ---
+.env
+secrets.json
+config/local_config.py
