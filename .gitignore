@@ -1,0 +1,61 @@
+# --- Папки с виртуальным окружением ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- Кэш и временные файлы Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# --- Кэш pytest и отчёты ---
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+.hypothesis/
+.mypy_cache/
+
+# --- Браузеры и драйверы (не храним в git) ---
+# Драйверы ставятся через webdriver-manager при запуске
+chromedriver*
+geckodriver*
+msedgedriver*
+
+# --- Логи и артефакты тестов ---
+logs/
+*.log
+test_results/
+reports/
+
+# --- IDE и редакторы ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Личные конфиги (если есть) ---
+.env
+secrets.json
+config/local_config.py
